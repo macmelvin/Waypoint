@@ -1,0 +1,38 @@
+From b07b92f415a414fc272ef93ab3cf57d607dd87e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 10 Oct 2026 13:59:21 +0000
+Subject: [PATCH] Shorten the per-landmark price hint on guide-apply.html
+
+The hint under "Neighbourhoods / landmarks you guide" (added in the
+previous commit, alongside the new per-landmark price inputs) explained
+the fallback-to-default-rate behaviour in full -- too much for a one-line
+hint. Trimmed to just "Enter your price for each landmark you guide."
+
+Text-only change, no behaviour difference: the price inputs still start
+disabled and only enable once their checkbox is ticked, same as before.
+
+Verified: node --check on server.js (unaffected, re-checked anyway) and
+an inline-script parse check on guide-apply.html.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MfSLNzLziccgxxH1wjcAvu
+---
+ public/guide-apply.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/public/guide-apply.html b/public/guide-apply.html
+index 867baf6..521fa5f 100644
+--- a/public/guide-apply.html
++++ b/public/guide-apply.html
+@@ -222,7 +222,7 @@
+         <input type="text" id="stbLicenseInput" placeholder="e.g. #6932" required>
+ 
+         <label class="field-label">Neighbourhoods / landmarks you guide</label>
+-        <div class="hint" style="margin-top:0;margin-bottom:6px">Tick each one you guide. Leave a landmark's price blank to use your standard rate (set below), or enter a specific price just for that walk.</div>
++        <div class="hint" style="margin-top:0;margin-bottom:6px">Enter your price for each landmark you guide.</div>
+         <div id="landmarkChecks"><div class="hint">Loading…</div></div>
+ 
+         <label class="field-label" for="languagesInput">Languages</label>
+-- 
+2.43.0
+

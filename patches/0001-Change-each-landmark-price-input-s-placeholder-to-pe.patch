@@ -1,0 +1,38 @@
+From d22bbf3ced8fd66dec6dfee6786d8482eea03fc5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 12 Oct 2026 02:48:30 +0000
+Subject: [PATCH] Change each landmark price input's placeholder to "$ per
+ headcount"
+
+Was "Default price" -- didn't actually say what unit the number is in.
+Now reads "$ per headcount", making clear it's a per-person rate (same
+unit the server already treats it as -- usageEvent/booking math elsewhere
+in the app is per-adult). Text-only change, no behaviour difference: the
+input still starts disabled and only enables once its landmark checkbox
+is ticked.
+
+Verified: node --check on server.js (unaffected, re-checked anyway) and
+an inline-script parse check on guide-apply.html.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MfSLNzLziccgxxH1wjcAvu
+---
+ public/guide-apply.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/public/guide-apply.html b/public/guide-apply.html
+index eb2ddad..6002345 100644
+--- a/public/guide-apply.html
++++ b/public/guide-apply.html
+@@ -295,7 +295,7 @@ async function loadLandmarks() {
+       <label>
+         <input type="checkbox" class="landmark-check" value="${key}" onchange="toggleLandmarkPriceInput(this)">
+         <span class="landmark-label">${escapeHtml(label)}</span>
+-        <input type="text" inputmode="decimal" class="landmark-price" data-key="${key}" placeholder="Default price" disabled>
++        <input type="text" inputmode="decimal" class="landmark-price" data-key="${key}" placeholder="$ per headcount" disabled>
+       </label>`).join('');
+   } catch (err) {
+     container.innerHTML = '<div class="hint">Could not load the list -- please try again shortly.</div>';
+-- 
+2.43.0
+

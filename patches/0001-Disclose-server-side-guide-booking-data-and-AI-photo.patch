@@ -1,0 +1,84 @@
+From 2f07531f8ac58d31821dc90603d37ad6b3bc328f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 13 Oct 2026 02:34:53 +0000
+Subject: [PATCH] Disclose server-side guide/booking data and AI photo
+ processing in the privacy policy
+
+The privacy policy said "There is no user account or sign-in" and only
+described data that stays on the visitor's own device -- but reading
+server.js shows three things are actually stored server-side and
+weren't mentioned anywhere:
+
+- /api/guide-apply stores name, WhatsApp number, email, and STB
+  license number (guides.json).
+- /api/guides/:id/book stores the visitor's name and phone number
+  (guide-bookings.json).
+- Push notification subscriptions (regular users, guides, and admin)
+  store a device push token each.
+
+Separately, the Lens ("Scan it to learn its story") and Receipt Scan
+features send the user's photo to OpenAI or Anthropic (ai.js) to
+generate a response -- also not mentioned in "Third-party services."
+
+This matters for the upcoming Google Play production submission: the
+Play Console Data Safety form is checked against the app's actual
+privacy policy and behaviour during review, and a mismatch (undisclosed
+personal-info collection, undisclosed third-party AI processing of
+photos) is exactly the kind of thing that gets flagged.
+
+- public/privacy.html: added a "Guide applications, bookings &
+  notifications" section describing what's collected server-side via
+  those three flows, how long it's kept, and how to ask for deletion
+  (via the existing WhatsApp contact); added an "AI features (Lens &
+  Receipt Scan)" section noting photos are sent to OpenAI/Anthropic to
+  answer that one request and aren't stored on Waypoint's own servers
+  (confirmed via grep -- ai.js/receipt-ai.js never write the image to
+  disk). Bumped "Last updated" to 13 October 2026.
+
+Text-only content change, no behaviour difference and no script on the
+page to begin with. Verified: an inline-script parse check on
+privacy.html (0 scripts, 0 errors, confirming the HTML structure is
+still well-formed) and node --check on server.js (unaffected,
+re-checked anyway).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MfSLNzLziccgxxH1wjcAvu
+---
+ public/privacy.html | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/public/privacy.html b/public/privacy.html
+index e0974b2..4bf1495 100644
+--- a/public/privacy.html
++++ b/public/privacy.html
+@@ -98,7 +98,7 @@
+     <span class="flag">🇸🇬</span>
+     <h1>Waypoint — Privacy Policy</h1>
+   </header>
+-  <p class="updated">Last updated: 17 September 2026</p>
++  <p class="updated">Last updated: 13 October 2026</p>
+ 
+   <p>Waypoint ("we", "our", "the app") is a free, ad-free directions and transit app for Singapore, available as a website and as an Android app. This page explains what information Waypoint collects, how it's used, and the third-party services it relies on to work. There is no user account or sign-in, and we do not sell or rent your data to anyone.</p>
+ 
+@@ -120,6 +120,18 @@
+   </ul>
+   <p>This data lives only on your own device. We have no way to see it, back it up, or recover it if you clear your browser data or uninstall the app. Clearing your browser's site data (or uninstalling the Android app) permanently deletes it.</p>
+ 
++  <h2>Guide applications, bookings &amp; notifications</h2>
++  <p>A few features do send information to Waypoint's own server, separate from everything above:</p>
++  <ul>
++    <li><strong>Applying to become a guide</strong> — we store your name, WhatsApp number, email address, and STB (Singapore Tourism Board) license number, so we can review your application and contact you about it.</li>
++    <li><strong>Booking a guide</strong> — we store your name and phone number, so the guide can confirm your booking with you.</li>
++    <li><strong>Enabling notifications</strong> — for example, MRT/LRT disruption alerts, or a guide's booking alerts — your device's push-notification token is stored so we can deliver them.</li>
++  </ul>
++  <p>This information is kept only for as long as it's needed for the purpose you provided it — e.g. a guide application or booking stays on file while it's active, and a push token is removed if notifications are turned off or the subscription expires. We don't sell or share it, and you can ask us to delete it at any time via WhatsApp (see "Contact" below).</p>
++
++  <h2>AI features (Lens &amp; Receipt Scan)</h2>
++  <p>If you use "Scan it to learn its story" (the camera/Lens button) or Receipt Scan, the photo you take or choose is sent to a third-party AI provider — OpenAI or Anthropic, depending on which is configured — to generate the explanation or receipt breakdown you see. The photo is processed to answer that one request and is not stored on Waypoint's own servers. It's subject to that provider's own data-handling practices while it's processed.</p>
++
+   <h2>Third-party services Waypoint relies on</h2>
+   <p>Waypoint doesn't run its own maps, routing engine, or transit database — it's built on top of the following services. When you use a feature, the minimum data needed (usually just coordinates or a search term) is sent to that service:</p>
+   <table>
+-- 
+2.43.0
+

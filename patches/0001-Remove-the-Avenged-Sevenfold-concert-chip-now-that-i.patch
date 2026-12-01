@@ -1,0 +1,111 @@
+From 2d219b56c1a94a47016bf0e0794b6748c0e8014d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 13 Oct 2026 07:19:22 +0000
+Subject: [PATCH] Remove the Avenged Sevenfold concert chip now that its show
+ has passed
+
+The show (Avenged Sevenfold ft. Nene Royal, Singapore Indoor Stadium, 13
+Oct 2026) has passed, so per the standing "REMOVE once the date has
+passed" instruction already documented next to this entry:
+
+- public/index.html: removed its ".concert-show-row" from the Singapore
+  Indoor Stadium venue card. The venue card itself and its other
+  upcoming shows (NCT 127, LANY, My Chemical Romance) are untouched.
+- public/app.js: removed its BOOK_ONLINE_LINKS and CHIP_I18N entries,
+  and the comment paragraph specific to this show. Also corrected the
+  "9 keys below" count in the surrounding comment to "8 keys" now that
+  gunsnroses is the first of the remaining one-off promo chips.
+- public/sw.js: SHELL_CACHE bumped v133 -> v134 (app.js/index.html
+  changed).
+
+Verified: node --check on app.js and server.js; an inline-script parse
+check on index.html (2 scripts, 0 errors); and a real-server +
+real-browser Playwright test (run-test.js, 6/6 passed) confirming the
+chip/category and all "Avenged Sevenfold" text are completely gone,
+while the same venue's other three shows are still listed correctly.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MfSLNzLziccgxxH1wjcAvu
+---
+ public/app.js     | 14 ++------------
+ public/index.html |  4 ----
+ public/sw.js      |  2 +-
+ 3 files changed, 3 insertions(+), 17 deletions(-)
+
+diff --git a/public/app.js b/public/app.js
+index cf2e30d..8df224b 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -1190,7 +1190,7 @@ const TICKET_LINKS = {
+ // a visitor can book (and often reuse an existing Hertz account/status) the
+ // same way they would back home.
+ //
+-// "avengedsevenfold" through "jaychou" (9 keys below) used to be standalone
++// "gunsnroses" through "jaychou" (8 keys below) used to be standalone
+ // chips in the Book Online row. Melvin asked (5 Oct 2026) to fold all the
+ // one-off concert chips into a single "Concerts" tab instead, grouped by
+ // venue alongside that venue's transit guide (see index.html's
+@@ -1207,15 +1207,7 @@ const TICKET_LINKS = {
+ // guide itself should stay, it's evergreen reference content independent of
+ // any particular show).
+ //
+-// "avengedsevenfold" is a one-off, time-limited promo chip for a single
+-// concert date (13 Oct 2026, Singapore Indoor Stadium -- Avenged Sevenfold's
+-// Asia Tour 2026, opened by Nene Royal fresh off her America's Got Talent
+-// Season 21 win) rather than an evergreen category. It links straight to the
+-// event's own BookMyShow.sg page -- no affiliate deal, same reasoning as the
+-// direct SISTIC link for Concerts. REMOVE once 13 Oct 2026 has passed; it
+-// has no ongoing relevance after the show.
+-//
+-// "gunsnroses" is the same kind of one-off promo chip as avengedsevenfold --
++// "gunsnroses" is the same kind of one-off promo chip as the others below --
+ // a single concert date (25 Nov 2026, Singapore National Stadium -- Guns N'
+ // Roses' World Tour 2026) rather than an evergreen category. Links straight
+ // to the event's own Ticketmaster SG listing -- no affiliate deal, same
+@@ -1292,7 +1284,6 @@ const BOOK_ONLINE_LINKS = {
+   accommodation: 'https://www.trip.com/t/RqV5cn2vNW2',
+   simcards: 'https://www.kkday.com/en-sg/category/sg-singapore/wifi-sim-cards/list?cid=26927&ud1=SimCards',
+   carrental: 'https://www.hertz.com.sg/sg/en',
+-  avengedsevenfold: 'https://bookmyshow.sg/en/events/avenged-sevenfold-asia-tour-2026/AVSEVENF',
+   gunsnroses: 'https://ticketmaster.sg/activity/detail/26sg_gunsnroses',
+   bts: 'https://ticketmaster.sg/activity/detail/26sg_bts',
+   bigbang: 'https://ticketmaster.sg/activity/detail/26sg_bigbang2026',
+@@ -1991,7 +1982,6 @@ const CHIP_I18N = {
+   accommodation: { en: 'Accommodation', zh: '住宿', ms: 'Penginapan', ta: 'தங்குமிடம்', ja: '宿泊', ko: '숙박' },
+   simcards: { en: 'SIM & eSIM', zh: 'Wi-Fi与SIM卡', ms: 'Wi-Fi & Kad SIM', ta: 'வைஃபை & சிம் கார்டுகள்', ja: 'Wi-Fi＆SIMカード', ko: '와이파이 & 유심' },
+   carrental: { en: 'Car Rental', zh: '租车', ms: 'Sewa Kereta', ta: 'கார் வாடகை', ja: 'レンタカー', ko: '렌터카' },
+-  avengedsevenfold: { en: 'Avenged Sevenfold ft. Nene Royal', zh: 'Avenged Sevenfold ft. Nene Royal', ms: 'Avenged Sevenfold ft. Nene Royal', ta: 'Avenged Sevenfold ft. Nene Royal', ja: 'アヴェンジド・セヴンフォールド feat. ネネ・ロイヤル', ko: '어벤지드 세븐폴드 feat. 네네 로열' },
+   gunsnroses: { en: "Guns N' Roses", zh: "Guns N' Roses", ms: "Guns N' Roses", ta: "Guns N' Roses", ja: 'ガンズ・アンド・ローゼズ', ko: '건즈 앤드 로지즈' },
+   bts: { en: 'BTS', zh: 'BTS', ms: 'BTS', ta: 'BTS', ja: 'BTS', ko: 'BTS' },
+   bigbang: { en: 'BIGBANG', zh: 'BIGBANG', ms: 'BIGBANG', ta: 'BIGBANG', ja: 'BIGBANG', ko: '빅뱅' },
+diff --git a/public/index.html b/public/index.html
+index a13c405..de31d5a 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -270,10 +270,6 @@
+             <summary class="concert-venue-toggle"><span class="must-eat-icon">🎸</span> Singapore Indoor Stadium</summary>
+             <div class="concert-venue-body">
+               <div class="concert-show-list">
+-                <div class="concert-show-row concert-show-card">
+-                  <img class="concert-show-photo" src="images/concerts/avengedsevenfold.jpg" alt="Avenged Sevenfold Asia Tour 2026" loading="lazy">
+-                  <div class="concert-show-info"><button class="category-chip" type="button" data-category="avengedsevenfold"><span class="category-chip-icon">🎸</span>Avenged Sevenfold ft. Nene Royal</button><span class="concert-show-date">13 Oct 2026</span></div>
+-                </div>
+                 <div class="concert-show-row concert-show-card">
+                   <img class="concert-show-photo" src="images/concerts/nct127.jpg" alt="NCT 127 Neo City: The Redline Tour" loading="lazy">
+                   <div class="concert-show-info"><button class="category-chip" type="button" data-category="nct127"><span class="category-chip-icon">🌆</span>NCT 127</button><span class="concert-show-date">18 Oct 2026</span></div>
+diff --git a/public/sw.js b/public/sw.js
+index b5b202c..deaa87e 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -15,7 +15,7 @@
+ // Without a bump, the fetch handler switching to network-first (see below)
+ // is the real fix for staleness, but bumping this too guarantees today's
+ // deploy self-heals immediately instead of waiting for a natural change.
+-const SHELL_CACHE = 'waypoint-shell-v133';
++const SHELL_CACHE = 'waypoint-shell-v134';
+ const RUNTIME_CACHE = 'waypoint-runtime-v1';
+ 
+ const SHELL_ASSETS = [
+-- 
+2.43.0
+

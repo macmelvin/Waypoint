@@ -1,0 +1,131 @@
+From 170087199dcf5db003fa92ea1b3eafcb59bf5692 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 13 Oct 2026 10:57:41 +0000
+Subject: [PATCH] Rename S.E.A. Aquarium to Singapore Oceanarium; update all 8
+ KKday ticket links
+
+S.E.A. Aquarium was rebranded to Singapore Oceanarium. Updated all
+user-facing text and translations to the new name, and replaced every
+TICKET_LINKS entry (Singapore Oceanarium, Marina Bay Sands, Universal
+Studios Singapore, Gardens by the Bay, Singapore Zoo, Night Safari,
+River Wonders, Singapore Flyer) with Melvin-supplied direct
+product-page links, each with the app's standard cid=26927 affiliate
+tag appended so they still earn commission like every other KKday link
+here (same ud1 sub-tag as the previous link for each, so existing
+tracking history stays comparable). Every entry in TICKET_LINKS is now
+a direct product page -- none are left on the old productlist search
+URL.
+
+- public/index.html: "Tix & Tours" ticket-card name/alt text updated
+  to "Singapore Oceanarium". The internal data-category/image-path key
+  ("seaaquarium") is left unchanged -- it's just an identifier, not
+  shown to users, and isn't referenced anywhere server-side (confirmed
+  via grep on server.js) so there's no stored-data compatibility risk
+  in keeping it.
+- public/app.js:
+  - LANDMARKS.seaaquarium.label -> "Singapore Oceanarium" (this is what
+    itineraries.js actually displays for this stop).
+  - CHIP_I18N.seaaquarium -> "Singapore Oceanarium" in all 6 languages
+    (not currently rendered anywhere today since no ".category-chip"
+    carries this data-category, but kept in sync in case one ever
+    does).
+  - All 8 TICKET_LINKS entries replaced with their new KKday direct
+    product-page URLs + ?cid=26927&ud1=... (each was previously a
+    search/productlist URL with the same affiliate params).
+- public/sw.js: SHELL_CACHE bumped v134 -> v135 (app.js/index.html
+  changed).
+
+Verified: node --check on app.js and server.js; an inline-script parse
+check on index.html (2 scripts, 0 errors); and a real-server +
+real-browser Playwright test (run-test.js, 15/15 passed) confirming no
+leftover "S.E.A. Aquarium" text anywhere, the ticket card and
+LANDMARKS/CHIP_I18N labels all read "Singapore Oceanarium", and all
+eight TICKET_LINKS entries exactly match their new URLs with the
+affiliate tag intact.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MfSLNzLziccgxxH1wjcAvu
+---
+ public/app.js     | 20 ++++++++++----------
+ public/index.html |  4 ++--
+ public/sw.js      |  2 +-
+ 3 files changed, 13 insertions(+), 13 deletions(-)
+
+diff --git a/public/app.js b/public/app.js
+index 8df224b..4dcdb0d 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -978,7 +978,7 @@ const LANDMARKS = {
+   gardensbythebay: { label: 'Gardens by the Bay', address: '18 Marina Gardens Dr, Singapore 018953', lat: 1.28160, lon: 103.86360 },
+   sentosa: { label: 'Sentosa Island', address: 'Sentosa Gateway, Singapore', lat: 1.24940, lon: 103.83030 },
+   uss: { label: 'Universal Studios Singapore', address: '8 Sentosa Gateway, Singapore 098269', lat: 1.25400, lon: 103.82380 },
+-  seaaquarium: { label: 'S.E.A. Aquarium', address: '8 Sentosa Gateway, Singapore 098269', lat: 1.25780, lon: 103.82030 },
++  seaaquarium: { label: 'Singapore Oceanarium', address: '8 Sentosa Gateway, Singapore 098269', lat: 1.25780, lon: 103.82030 },
+   jewelchangi: { label: 'Jewel Changi Airport', address: '78 Airport Blvd, Singapore 819666', lat: 1.36030, lon: 103.98950 },
+   // The airport itself (terminals), distinct from Jewel — this points at the
+   // Aerodrome Reference Point roughly centred between T1-T4, a reasonable
+@@ -1154,14 +1154,14 @@ const DISTRICT_COVERAGE = {
+ // countries (Korea, Japan) slip in — this replaces every entry with a
+ // manually verified link.
+ const TICKET_LINKS = {
+-  mbs: 'https://www.kkday.com/en-sg/product/productlist/Marina%20Bay%20Sands%20SkyPark?destination=D-SG-4608&keyword=Marina%20Bay%20Sands%20SkyPark&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=MarinaBaySands',
+-  uss: 'https://www.kkday.com/en-sg/product/productlist/Universal%20Studios%20Singapore?destination=D-SG-4608,D-SG-6801,D-SG-4612,D-SG-4610,D-SG-8491,D-SG-4611,D-SG-4609&keyword=Universal%20Studios%20Singapore&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=UniversalStudios',
+-  gardensbythebay: 'https://www.kkday.com/en-sg/product/productlist/Gardens%20by%20the%20Bay?destination=D-SG-4608,D-SG-6801&keyword=Gardens%20by%20the%20Bay&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=GardensByThebay',
+-  sgzoo: 'https://www.kkday.com/en-sg/product/productlist/Singapore%20Zoo?destination=D-SG-4608,D-SG-4612,D-SG-6801,D-SG-4610,D-SG-8491,D-SG-4611,D-SG-4609&keyword=Singapore%20Zoo&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=SingaporeZoo',
+-  nightsafari: 'https://www.kkday.com/en-sg/product/productlist/Night%20Safari%20Singapore?destination=D-SG-4608,D-SG-6801,D-SG-4612,D-SG-4610,D-SG-8491,D-SG-4611,D-SG-4609&keyword=Night%20Safari%20Singapore&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=NightSafari',
+-  seaaquarium: 'https://www.kkday.com/en-sg/product/productlist/S.E.A.%20Aquarium?destination=D-SG-4610,D-SG-8491,D-SG-4612,D-SG-6801,D-SG-4609&keyword=S.E.A.%20Aquarium&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=SingaporeOceanarium',
+-  riverwonders: 'https://www.kkday.com/en-sg/product/productlist/River%20Wonders%20Singapore?destination=D-SG-4608,D-SG-6801,D-SG-4612,D-SG-4610,D-SG-8491,D-SG-4611,D-SG-4609&keyword=River%20Wonders%20Singapore&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=RiverWonders',
+-  sgflyer: 'https://www.kkday.com/en-sg/product/productlist/Singapore%20Flyer?destination=D-SG-4608,D-SG-6801,D-SG-4612,D-SG-4610,D-SG-8491,D-SG-4611,D-SG-4609&keyword=Singapore%20Flyer&currency=SGD&sort=prec&page=1&count=10&tab_key=CATEGORY_001,CATEGORY_018&cid=26927&ud1=SingaporeFlyers',
++  mbs: 'https://www.kkday.com/en-sg/product/2843-marina-bay-sands-skypark-observation-deck-ticket-singapore?cid=26927&ud1=MarinaBaySands',
++  uss: 'https://www.kkday.com/en-sg/product/104637-universal-studio-singapore-vip-tour-experience-ticket?cid=26927&ud1=UniversalStudios',
++  gardensbythebay: 'https://www.kkday.com/en-sg/product/3158-gardens-by-the-bay-singapore-ticket?cid=26927&ud1=GardensByThebay',
++  sgzoo: 'https://www.kkday.com/en-sg/product/100148-singapore-zoo-ticket-breakfast-in-the-wild-experience?cid=26927&ud1=SingaporeZoo',
++  nightsafari: 'https://www.kkday.com/en-sg/product/770439?cid=26927&ud1=NightSafari',
++  seaaquarium: 'https://www.kkday.com/en-sg/product/2467-singapore-oceanarium-tickets?cid=26927&ud1=SingaporeOceanarium',
++  riverwonders: 'https://www.kkday.com/en-sg/product/617893?cid=26927&ud1=RiverWonders',
++  sgflyer: 'https://www.kkday.com/en-sg/product/101806-singapore-flyer-beverage-flight-sky-dining?cid=26927&ud1=SingaporeFlyers',
+ };
+ 
+ // "Book Online" — mostly KKday's own top-level categories (real affiliate
+@@ -1935,7 +1935,7 @@ const CHIP_I18N = {
+   gardensbythebay: { en: 'Gardens by the Bay', zh: '滨海湾花园', ms: 'Gardens by the Bay', ta: 'கார்டன்ஸ் பை தி பே', ja: 'ガーデンズ・バイ・ザ・ベイ', ko: '가든스 바이 더 베이' },
+   sentosa: { en: 'Sentosa Island', zh: '圣淘沙岛', ms: 'Pulau Sentosa', ta: 'செண்டோசா தீவு', ja: 'セントーサ島', ko: '센토사 섬' },
+   uss: { en: 'Universal Studios', zh: '环球影城', ms: 'Universal Studios', ta: 'யுனிவர்சல் ஸ்டுடியோஸ்', ja: 'ユニバーサル・スタジオ', ko: '유니버설 스튜디오' },
+-  seaaquarium: { en: 'S.E.A. Aquarium', zh: '星耀水族馆', ms: 'Akuarium S.E.A.', ta: 'எஸ்.இ.ஏ. மீன்காட்சியகம்', ja: 'S.E.A.アクアリウム', ko: 'S.E.A. 아쿠아리움' },
++  seaaquarium: { en: 'Singapore Oceanarium', zh: '新加坡海洋馆', ms: 'Oceanarium Singapura', ta: 'சிங்கப்பூர் ஓஷியனேரியம்', ja: 'シンガポール・オーシャナリウム', ko: '싱가포르 오셔너리움' },
+   jewelchangi: { en: 'Jewel Changi', zh: '星耀樟宜', ms: 'Jewel Changi', ta: 'ஜூவல் சாங்கி', ja: 'ジュエル・チャンギ', ko: '주얼 창이' },
+   changiairport: { en: 'Changi Airport', zh: '樟宜机场', ms: 'Lapangan Terbang Changi', ta: 'சாங்கி விமான நிலையம்', ja: 'チャンギ空港', ko: '창이공항' },
+   merlionpark: { en: 'Merlion Park', zh: '鱼尾狮公园', ms: 'Taman Merlion', ta: 'மெர்லயன் பூங்கா', ja: 'マーライオン公園', ko: '멀라이언 파크' },
+diff --git a/public/index.html b/public/index.html
+index de31d5a..4bb6ba3 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -516,10 +516,10 @@
+             <button class="ticket-find-btn" type="button" data-i18n="attraction_book_tickets">🎟️ Book Tickets</button>
+           </div>
+           <div class="ticket-card" data-category="seaaquarium">
+-            <img class="ticket-preview" src="images/tickets/seaaquarium.jpg" alt="S.E.A. Aquarium">
++            <img class="ticket-preview" src="images/tickets/seaaquarium.jpg" alt="Singapore Oceanarium">
+             <span class="must-eat-icon">🐠</span>
+             <div class="must-eat-text">
+-              <div class="must-eat-name">S.E.A. Aquarium</div>
++              <div class="must-eat-name">Singapore Oceanarium</div>
+               <div class="must-eat-tagline">One of the world's largest aquariums</div>
+             </div>
+             <button class="ticket-find-btn" type="button" data-i18n="attraction_book_tickets">🎟️ Book Tickets</button>
+diff --git a/public/sw.js b/public/sw.js
+index deaa87e..cc150bd 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -15,7 +15,7 @@
+ // Without a bump, the fetch handler switching to network-first (see below)
+ // is the real fix for staleness, but bumping this too guarantees today's
+ // deploy self-heals immediately instead of waiting for a natural change.
+-const SHELL_CACHE = 'waypoint-shell-v134';
++const SHELL_CACHE = 'waypoint-shell-v135';
+ const RUNTIME_CACHE = 'waypoint-runtime-v1';
+ 
+ const SHELL_ASSETS = [
+-- 
+2.43.0
+

@@ -1,0 +1,314 @@
+From 2fcbb0cb68a25fd9eef46cd20c11329185318269 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 21 Sep 2026 12:13:21 +0000
+Subject: [PATCH] Add an Apple Store category (all 3 Singapore stores)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Apple operates only 3 physical retail stores in Singapore — Orchard Road,
+Marina Bay Sands, and Jewel Changi Airport — confirmed against Apple's own
+official store list. Adds them as a Nearby category, reusing the
+background OneMap+Nominatim geocoding and tappable-phone-number
+infrastructure already built for Anytime Fitness/pet cafes.
+
+Also fixes petCafeContact to dial Singapore's 1800 toll-free numbers
+as-is instead of wrongly prefixing them with +65 (only mattered once a
+category with toll-free numbers existed).
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MfSLNzLziccgxxH1wjcAvu
+---
+ data/apple-stores.json |  17 ++++++
+ public/app.js          |  33 ++++++++++-
+ public/index.html      |   1 +
+ public/sw.js           |   2 +-
+ server.js              | 127 +++++++++++++++++++++++++++++++++++++----
+ 5 files changed, 166 insertions(+), 14 deletions(-)
+ create mode 100644 data/apple-stores.json
+
+diff --git a/data/apple-stores.json b/data/apple-stores.json
+new file mode 100644
+index 0000000..81fe7e0
+--- /dev/null
++++ b/data/apple-stores.json
+@@ -0,0 +1,17 @@
++[
++  {
++    "name": "Apple Orchard Road",
++    "address": "270 Orchard Road, Singapore 238857",
++    "phone": "1800 699 2824"
++  },
++  {
++    "name": "Apple Marina Bay Sands",
++    "address": "2 Bayfront Avenue, B2-06, Singapore 018972",
++    "phone": "1800 407 4949"
++  },
++  {
++    "name": "Apple Jewel Changi Airport",
++    "address": "78 Airport Boulevard, #02-234, Singapore 819666",
++    "phone": "1800 407 4948"
++  }
++]
+diff --git a/public/app.js b/public/app.js
+index 397573f..cba724e 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -550,6 +550,7 @@ const CATEGORY_LABELS = {
+   petcafeoutdoor: 'pet cafe with outdoor seating',
+   petcafeindoor: 'pet cafe with indoor seating',
+   anytimefitness: 'Anytime Fitness gym',
++  applestore: 'Apple Store',
+ };
+ 
+ // Same OSM tag mapping as the server used to run — moved client-side after
+@@ -703,7 +704,11 @@ function petCafeContact(phone) {
+     const msg = encodeURIComponent('Hi, are you open today?');
+     return { text: `💬 ${nb(phone)}`, href: `https://wa.me/65${digits}?text=${msg}`, external: true };
+   }
+-  return { text: `📞 ${nb(phone)}`, href: `tel:+65${digits}` };
++  // Singapore toll-free numbers (1800 XXX XXXX, e.g. Apple Store's support
++  // lines) are dialed locally as-is — prefixing +65 in front of "1800"
++  // isn't how they're reached.
++  const href = digits.startsWith('1800') ? `tel:${digits}` : `tel:+65${digits}`;
++  return { text: `📞 ${nb(phone)}`, href };
+ }
+ const PET_CAFE_DINE = { petcafe: '', petcafeopen: '', petcafeoutdoor: 'outdoor', petcafeindoor: 'indoor' };
+ async function fetchNearbyPetCafes(category, lat, lon) {
+@@ -747,6 +752,27 @@ async function fetchNearbyAnytimeFitness(lat, lon) {
+   return { places, radiusUsed: null };
+ }
+ 
++// Apple's own 3 Singapore retail stores — see /api/apple-stores-nearby.
++async function fetchNearbyAppleStores(lat, lon) {
++  const res = await fetch(`/api/apple-stores-nearby?lat=${lat}&lon=${lon}`);
++  const data = await res.json().catch(() => ({}));
++  if (!res.ok) throw new Error(data.error || `Apple Store responded ${res.status}`);
++  const places = (data.stores || []).map((s) => {
++    const contact = petCafeContact(s.phone);
++    const plain = (x) => (typeof x === 'string' ? x : x.text);
++    const info = [contact].filter(Boolean);
++    return {
++      label: s.name,
++      address: [s.address, ...info].map(plain).join(' · '),
++      details: [[], info],
++      contact,
++      lat: s.lat,
++      lon: s.lon,
++    };
++  });
++  return { places, radiusUsed: null };
++}
++
+ // Guards against a slow, stale category search overwriting a newer one's
+ // results. Overpass (especially the kumi.systems mirror) can be slow or time
+ // out — confirmed live, not hypothetical — and each tap here fires a fresh,
+@@ -783,6 +809,8 @@ function searchNearbyCategory(category) {
+           ? await fetchNearbyPetCafes(category, lat, lon)
+           : category === 'anytimefitness'
+           ? await fetchNearbyAnytimeFitness(lat, lon)
++          : category === 'applestore'
++          ? await fetchNearbyAppleStores(lat, lon)
+           : await fetchCategoryPlaces(category, lat, lon, (radius) => {
+               if (!isStale()) els.searchResults.innerHTML = `<li class="r-loading">Searching within ${formatDistance(radius)}…</li>`;
+             });
+@@ -797,7 +825,7 @@ function searchNearbyCategory(category) {
+         const mapped = places
+           .map((p) => ({ ...p, distanceMeters: Math.round(haversineMeters(lat, lon, p.lat, p.lon)) }))
+           .sort((a, b) => a.distanceMeters - b.distanceMeters)
+-          .slice(0, category in PET_CAFE_DINE || category === 'anytimefitness' ? 100 : 8)
++          .slice(0, category in PET_CAFE_DINE || category === 'anytimefitness' || category === 'applestore' ? 100 : 8)
+           .map((r) => ({
+             label: r.label,
+             address: r.address ? `${r.address} · ${formatDistance(r.distanceMeters)}` : formatDistance(r.distanceMeters),
+@@ -1319,6 +1347,7 @@ const CHIP_I18N = {
+   petcafeindoor: { en: 'Pet Cafes · Indoor', zh: '宠物咖啡馆 · 室内', ms: 'Kafe Haiwan · Dalam', ta: 'செல்லப்பிராணி கஃபே · உட்புறம்', ja: 'ペットカフェ · 屋内', ko: '펫 카페 · 실내' },
+   petgrooming: { en: 'Pet Grooming', zh: '宠物美容', ms: 'Dandanan Haiwan', ta: 'செல்லப்பிராணி அழகுபடுத்தல்', ja: 'ペットグルーミング', ko: '반려동물 미용' },
+   anytimefitness: { en: 'Anytime Fitness', zh: 'Anytime Fitness', ms: 'Anytime Fitness', ta: 'Anytime Fitness', ja: 'エニタイムフィットネス', ko: '애니타임 피트니스' },
++  applestore: { en: 'Apple Store', zh: 'Apple Store', ms: 'Apple Store', ta: 'Apple Store', ja: 'アップルストア', ko: '애플스토어' },
+   mbs: { en: 'Marina Bay Sands', zh: '滨海湾金沙', ms: 'Marina Bay Sands', ta: 'மரீனா பே சாண்ட்ஸ்', ja: 'マリーナベイ・サンズ', ko: '마리나 베이 샌즈' },
+   gardensbythebay: { en: 'Gardens by the Bay', zh: '滨海湾花园', ms: 'Gardens by the Bay', ta: 'கார்டன்ஸ் பை தி பே', ja: 'ガーデンズ・バイ・ザ・ベイ', ko: '가든스 바이 더 베이' },
+   sentosa: { en: 'Sentosa Island', zh: '圣淘沙岛', ms: 'Pulau Sentosa', ta: 'செண்டோசா தீவு', ja: 'セントーサ島', ko: '센토사 섬' },
+diff --git a/public/index.html b/public/index.html
+index 182da25..9187781 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -147,6 +147,7 @@
+             <button class="category-chip" type="button" data-category="petcafeoutdoor"><span class="category-chip-icon">🌳</span>Pet Cafes · Outdoor</button>
+             <button class="category-chip" type="button" data-category="petcafeindoor"><span class="category-chip-icon">❄️</span>Pet Cafes · Indoor</button>
+             <button class="category-chip" type="button" data-category="anytimefitness"><span class="category-chip-icon af-badge">💪</span>Anytime Fitness</button>
++            <button class="category-chip" type="button" data-category="applestore"><span class="category-chip-icon">📱</span>Apple Store</button>
+             <button class="category-chip" type="button" data-category="carpark"><span class="category-chip-icon">🅿️</span>Carpark</button>
+             <button class="category-chip" type="button" data-category="towtruck"><span class="category-chip-icon">🛻</span>Tow Truck</button>
+             <button class="category-chip" type="button" data-category="hospital"><span class="category-chip-icon">🏥</span>Hospital</button>
+diff --git a/public/sw.js b/public/sw.js
+index f122e3e..a001fc7 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -15,7 +15,7 @@
+ // Without a bump, the fetch handler switching to network-first (see below)
+ // is the real fix for staleness, but bumping this too guarantees today's
+ // deploy self-heals immediately instead of waiting for a natural change.
+-const SHELL_CACHE = 'waypoint-shell-v74';
++const SHELL_CACHE = 'waypoint-shell-v75';
+ const RUNTIME_CACHE = 'waypoint-runtime-v1';
+ 
+ const SHELL_ASSETS = [
+diff --git a/server.js b/server.js
+index 802900a..7e9be57 100644
+--- a/server.js
++++ b/server.js
+@@ -1635,17 +1635,18 @@ async function geocodeOneQuery(q) {
+   return nominatimOutcome.status === 'fulfilled' ? nominatimOutcome.value : [];
+ }
+ 
+-// The raw scraped address is often too noisy for either geocoder to match
+-// as one string — unit numbers (#01-03), mall names glued onto a street
+-// address, or a postal code buried mid-string. Builds a list of
+-// progressively simpler things to try against it, most-specific first.
+-function addressQueryCandidates(gym) {
+-  const candidates = [gym.address];
+-
+-  const postalMatch = gym.address.match(/\b\d{6}\b/);
++// Generic over any { name, address } item — used for both Anytime Fitness
++// gyms and Apple Stores below. A raw address is often too noisy for either
++// geocoder to match as one string — unit numbers (#01-03), mall names glued
++// onto a street address, or a postal code buried mid-string. Builds a list
++// of progressively simpler things to try against it, most-specific first.
++function addressQueryCandidates(place) {
++  const candidates = [place.address];
++
++  const postalMatch = place.address.match(/\b\d{6}\b/);
+   if (postalMatch) candidates.push(`Singapore ${postalMatch[0]}`);
+ 
+-  const cleaned = gym.address
++  const cleaned = place.address
+     .replace(/#\S+(\/\S+)*/g, '') // unit numbers: #01-03, #02-175-178, #B1-15/16/17/34
+     .replace(/\bUnit\b/gi, '')
+     .replace(/\s*,\s*,/g, ',')
+@@ -1653,9 +1654,9 @@ function addressQueryCandidates(gym) {
+     .replace(/\s*,\s*/g, ', ')
+     .replace(/^,\s*/, '')
+     .trim();
+-  if (cleaned && cleaned !== gym.address) candidates.push(cleaned);
++  if (cleaned && cleaned !== place.address) candidates.push(cleaned);
+ 
+-  candidates.push(`${gym.name} Singapore`);
++  candidates.push(`${place.name} Singapore`);
+   return candidates;
+ }
+ 
+@@ -1733,6 +1734,110 @@ app.get('/api/anytime-fitness-nearby', (req, res) => {
+   res.json({ gyms: results });
+ });
+ 
++// ---- Apple Stores ------------------------------------------------------------
++// Apple only operates 3 physical retail stores in Singapore (Orchard Road,
++// Marina Bay Sands, Jewel Changi Airport — confirmed against Apple's own
++// official store list, not a third-party scrape), so this is a small,
++// hand-typed dataset rather than anything needing admin review. Reuses the
++// same background OneMap+Nominatim geocoding (addressQueryCandidates /
++// geocodeOneQuery, above) built for Anytime Fitness, since those are
++// already generic over any {name, address} item.
++const APPLE_STORE_GEOCODE_FILE = process.env.APPLE_STORE_GEOCODE_FILE || '/data/apple-store-geocoded.json';
++
++let appleStoresRaw = [];
++try {
++  appleStoresRaw = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'apple-stores.json'), 'utf8'));
++  console.log(`Loaded ${appleStoresRaw.length} Apple Store listings (pending geocoding).`);
++} catch (err) {
++  console.warn('Could not load Apple Store data:', err.message);
++}
++
++function loadAppleStoreGeocodeCache() {
++  try {
++    return JSON.parse(fs.readFileSync(APPLE_STORE_GEOCODE_FILE, 'utf8'));
++  } catch (err) {
++    return {};
++  }
++}
++
++function saveAppleStoreGeocodeCache(cache) {
++  try {
++    fs.mkdirSync(path.dirname(APPLE_STORE_GEOCODE_FILE), { recursive: true });
++    fs.writeFileSync(APPLE_STORE_GEOCODE_FILE, JSON.stringify(cache, null, 2));
++  } catch (err) {
++    console.error('failed to persist Apple Store geocode cache:', err.message);
++  }
++}
++
++let appleStores = [];
++
++async function geocodeAppleStores() {
++  const cache = loadAppleStoreGeocodeCache();
++  let resolvedSinceSave = 0;
++
++  for (const store of appleStoresRaw) {
++    let hit = cache[store.name];
++    if (!hit) {
++      try {
++        let results = [];
++        for (const q of addressQueryCandidates(store)) {
++          results = await geocodeOneQuery(q);
++          await new Promise((r) => setTimeout(r, 350));
++          if (results.length) break;
++        }
++        if (results.length) {
++          hit = { lat: results[0].lat, lon: results[0].lon };
++          cache[store.name] = hit;
++          resolvedSinceSave += 1;
++        } else {
++          console.warn(`Apple Store: no geocode match for "${store.name}" (${store.address})`);
++        }
++      } catch (err) {
++        console.warn(`Apple Store: geocode failed for "${store.name}":`, err.message);
++      }
++    }
++    if (hit) {
++      appleStores = appleStores.filter((s) => s.name !== store.name);
++      appleStores.push({ name: store.name, address: store.address, phone: store.phone, lat: hit.lat, lon: hit.lon });
++    }
++    if (resolvedSinceSave >= 10) {
++      saveAppleStoreGeocodeCache(cache);
++      resolvedSinceSave = 0;
++    }
++  }
++  saveAppleStoreGeocodeCache(cache);
++  console.log(`Apple Store: ${appleStores.length}/${appleStoresRaw.length} stores geocoded.`);
++}
++
++if (appleStoresRaw.length) {
++  geocodeAppleStores().catch((err) => console.error('Apple Store geocoding failed:', err.message));
++}
++
++app.get('/api/apple-stores-nearby', (req, res) => {
++  const lat = parseFloat(req.query.lat);
++  const lon = parseFloat(req.query.lon);
++  if (Number.isNaN(lat) || Number.isNaN(lon)) {
++    return res.status(400).json({ error: 'lat and lon are required' });
++  }
++  if (!appleStores.length) {
++    return res.status(503).json({ error: 'Apple Store locations aren\'t loaded yet — try again shortly.' });
++  }
++
++  const results = appleStores
++    .map((s) => ({
++      name: s.name,
++      address: s.address,
++      phone: s.phone,
++      lat: s.lat,
++      lon: s.lon,
++      distanceMeters: Math.round(haversineMeters(lat, lon, s.lat, s.lon)),
++    }))
++    .sort((a, b) => a.distanceMeters - b.distanceMeters)
++    .slice(0, 100);
++
++  res.json({ stores: results });
++});
++
+ // ---- ERP gantry crossings along a driving route -----------------------------
+ // LTA doesn't publish an API that maps a route to an exact ERP dollar cost —
+ // its ERPRates feed (rates by zone/time/vehicle type) has no published link
+-- 
+2.43.0
+

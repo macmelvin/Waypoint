@@ -1,0 +1,70 @@
+From 6ee255896099607d3a8dc7d4e5d14e1e1ab59f2a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 12 Oct 2026 00:11:31 +0000
+Subject: [PATCH] Remove the standalone "Price per adult" field from
+ guide-apply.html
+
+Now that every landmark checkbox has its own price box (previous two
+commits), the separate flat "Price per adult, SGD (optional)" field below
+Email was redundant -- an applicant guiding several tours would otherwise
+have two different places to set a rate, with the per-landmark ones
+actually taking priority. Dropped entirely.
+
+- public/guide-apply.html: removed the #priceInput label/input, the JS
+  that read it, and pricePerAdult from the submitted JSON body.
+- server.js: unchanged -- POST /api/guide-apply already does
+  `Number(req.body?.pricePerAdult) > 0 ? ... : ADULT_PRICE_SGD`, so a
+  request that never sends pricePerAdult at all falls back to the
+  server's own $20 default exactly the same way a blank field used to.
+
+Verified: node --check on server.js (unaffected, re-checked anyway); an
+inline-script parse check on guide-apply.html; and a real-server +
+real-browser Playwright test (run-test.js, 17/17 passed) covering: the
+old field and its label text are both gone from the page entirely; each
+landmark's own price input still starts disabled and enables/clears
+correctly on check/uncheck (unaffected by this change); and a full
+submission -- with one landmark given a custom price and another left
+blank -- persists landmarkPrices correctly while the guide's
+pricePerAdult, now never sent by the client, lands on the server's $20
+default, confirmed by reading the guide back via the admin API.
+
+Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01MfSLNzLziccgxxH1wjcAvu
+---
+ public/guide-apply.html | 6 +-----
+ 1 file changed, 1 insertion(+), 5 deletions(-)
+
+diff --git a/public/guide-apply.html b/public/guide-apply.html
+index 521fa5f..eb2ddad 100644
+--- a/public/guide-apply.html
++++ b/public/guide-apply.html
+@@ -236,9 +236,6 @@
+         <label class="field-label" for="emailInput">Email is compulsory</label>
+         <input type="email" id="emailInput" placeholder="you@example.com" required>
+ 
+-        <label class="field-label" for="priceInput">Price per adult, SGD (optional)</label>
+-        <input type="text" inputmode="decimal" id="priceInput" placeholder="Leave blank to use the standard rate ($20)">
+-
+         <label class="field-label" for="noteInput">Describe the walk visitors will experience</label>
+         <div class="hint" id="noteHint">Write directly to the traveller using "you". Describe the places you'll explore, the stories you'll share, and a few sights, sounds or moments they'll remember. This will appear as your walk's preview on Waypoint, so focus on the experience rather than your CV. Please write at least 200 characters. For example:</div>
+         <div class="example-quote" id="noteExample">"Step into Chinatown's shophouse-lined lanes, where incense drifts from temples and the aroma of breakfast fills the air. You'll hear stories of the people who made this neighbourhood home, pause to spot details above the five-foot ways, and see familiar streets through fresh eyes."</div>
+@@ -348,7 +345,6 @@ async function submitApplication() {
+   const whatsapp = document.getElementById('whatsappInput').value.trim();
+   const emailInput = document.getElementById('emailInput');
+   const email = emailInput.value.trim();
+-  const pricePerAdult = document.getElementById('priceInput').value.trim();
+   const note = document.getElementById('noteInput').value.trim();
+   const agreedToTerms = document.getElementById('agreeTermsInput').checked;
+   const companyWebsite = document.getElementById('companyWebsite').value;
+@@ -381,7 +377,7 @@ async function submitApplication() {
+     const res = await fetch('/api/guide-apply', {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+-      body: JSON.stringify({ name, specialty, stbLicense, landmarks, landmarkPrices, languages, whatsapp, email, pricePerAdult, note, agreedToTerms, companyWebsite }),
++      body: JSON.stringify({ name, specialty, stbLicense, landmarks, landmarkPrices, languages, whatsapp, email, note, agreedToTerms, companyWebsite }),
+     });
+     const body = await res.json().catch(() => ({}));
+     if (!res.ok) {
+-- 
+2.43.0
+
