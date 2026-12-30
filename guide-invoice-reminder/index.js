@@ -1,7 +1,7 @@
 // Biweekly guide invoice reminder — pulls the "who owes what" summary from
 // the main Waypoint app's admin API and emails ONE summary to the admin
 // (Melvin), via the Resend HTTPS API (Railway blocks outbound SMTP on
-// non-Pro plans, same reason visit-digest uses Resend instead of
+// non-Pro plans, hence Resend instead of
 // nodemailer/SMTP). Runs once to completion per Railway Cron Schedule
 // trigger, then exits.
 //
@@ -32,9 +32,8 @@
 //                      ADMIN_SECRET (set this one as a Railway "reference
 //                      variable", ${{waypoint.ADMIN_SECRET}}, so there's
 //                      only ever one place the real secret lives)
-//   RESEND_API_KEY     API key from resend.com (can likewise reference
-//                      ${{visit-digest.RESEND_API_KEY}} to reuse the same
-//                      Resend account rather than creating a second key)
+//   RESEND_API_KEY     API key from resend.com (set the real value here;
+//                      the main `waypoint` service can reference it)
 //   ADMIN_NOTIFY_EMAIL the address this summary is sent to -- must be the
 //                      Resend account's own verified address (the one
 //                      Resend's dashboard shows under Account -> your

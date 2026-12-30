@@ -206,8 +206,8 @@ async function sendAdminPush(payload) {
 // silently drift out of sync with no visible error (see sendAdminPush's
 // skip-logging above). Email doesn't have either failure mode, so it's a
 // backstop that fires on every new booking regardless of push state, using
-// the same Resend HTTPS API the guide-invoice-reminder and visit-digest
-// services already use (Railway blocks outbound SMTP on non-Pro plans).
+// the same Resend HTTPS API the guide-invoice-reminder service already
+// uses (Railway blocks outbound SMTP on non-Pro plans).
 //
 // Required env vars (set RESEND_API_KEY / ADMIN_NOTIFY_EMAIL as Railway
 // "reference variables" pointing at guide-invoice-reminder's, e.g.
@@ -1381,9 +1381,8 @@ app.put('/api/admin/guides/:id', requireAdmin, (req, res) => {
 
 // ---- Guide invoice summary (biweekly reminder cron) --------------------------
 // Read-only summary for the separate `guide-invoice-reminder` Railway
-// service (its own Cron Schedule trigger, own Resend API key) -- same split
-// visit-digest uses for the analytics email: this app just answers "what's
-// owed", the other service decides how/when to actually send mail.
+// service (its own Cron Schedule trigger, own Resend API key): this app
+// just answers "what's owed", the other service decides how/when to actually send mail.
 //
 // Windows by `paymentRecordedAt`, not the booking's tour date, and only
 // counts `completed` bookings -- those are the only ones with a payment/
@@ -1391,8 +1390,7 @@ app.put('/api/admin/guides/:id', requireAdmin, (req, res) => {
 // means a given booking is counted in exactly one reminder cycle: whichever
 // fortnight its payment happened to be recorded in. There's no separate
 // "already invoiced" flag -- if a cron run is ever missed, the bookings
-// recorded in that gap simply won't appear in the next window (same
-// fail-open behavior visit-digest already has for a missed day).
+// recorded in that gap simply won't appear in the next window.
 app.get('/api/admin/guide-invoice-summary', requireAdmin, (req, res) => {
   const sinceParam = req.query.since ? new Date(req.query.since) : null;
   const since = sinceParam && !Number.isNaN(sinceParam.getTime())
